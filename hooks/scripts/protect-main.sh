@@ -1,5 +1,7 @@
 #!/bin/bash
-# PreToolUse guard for `git push` Bash calls. Denies pushing directly to the
+# PreToolUse guard for `git push` Bash calls. Checks the command itself
+# rather than trusting the hook's `if` filter alone, which was observed
+# running this script for non-push commands and denying them. Denies pushing directly to the
 # repo's trunk branch regardless of how the push is phrased (bare `git push`
 # while checked out on the trunk counts too, since branch name isn't always
 # in the command string). Resolves the actual default branch via `gh` since
@@ -14,6 +16,9 @@
 set -uo pipefail
 
 INPUT=$(cat)
+COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // ""')
+echo "$COMMAND" | grep -Eq '(^|[;&|(]|[[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' || exit 0
+
 CWD=$(echo "$INPUT" | jq -r '.cwd // "."')
 
 cd "$CWD" 2>/dev/null || exit 0
