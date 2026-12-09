@@ -30,6 +30,7 @@ Plugin components are namespaced, e.g. `/agent-stack:start-issue`.
 | `add-backlog-issue` | File one standalone issue, after a duplicate check |
 | `issue-updater` | Change existing issues, including blocking relationships |
 | `prove-it` | Turn a suspected bug into one failing test (run it yourself; Claude won't start it) |
+| `unattended` | Switch a session you started yourself to unattended rules before walking away, e.g. `/agent-stack:unattended work issue #142` (run it yourself) |
 
 ### Agents
 
@@ -54,7 +55,11 @@ Two separate questions, each answered in one place:
    attended, `unattended.md` when not. It reads `CLAUDE_CODE_SESSION_ATTENDED`
    (set by cloud sessions); where that's absent, a cloud session
    (`CLAUDE_CODE_REMOTE=true`) counts as unattended and a local one as attended.
-   An attended cloud session gets the attended overlay.
+   An attended cloud session gets the attended overlay. To leave a session you
+   started yourself running on its own, run `/agent-stack:unattended`, which
+   loads the unattended overlay for the rest of the session. It doesn't change
+   tool permissions: pick Auto in the cloud session's mode dropdown so tool
+   calls don't wait for approval.
 
 Skills mark the points where a person would normally weigh in as
 **checkpoints**, each with a default. The attended overlay stops at them; the
