@@ -13,5 +13,7 @@
 - Ask a clarifying question when requirements are ambiguous rather than guessing silently,  but don't stall on things with a reasonable default.
 - Explain *what changed and why* in a short summary after a task, not a line-by-line narration.
 
-## GitHub
-- Use the `add-backlog-issue` skill to file a backlog item when work is out of scope of the current task.
+## Checkpoints
+Skills mark the points where a person would normally weigh in as **checkpoints**. In this session someone is watching, so stop at each one:
+- Show what you're about to do (the plan, the issue draft, the branch name) and wait for my answer before going ahead.
+- Ask before raising a pull request, even when tests pass.
