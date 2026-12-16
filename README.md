@@ -73,20 +73,68 @@ branch). Instructions carry judgment calls.
 Steps separated by a human pause are separate skills. In the same session they
 share context, so nothing is passed between them.
 
+An attended session (the CLI or the desktop app on your machine, or a cloud
+session you're watching) stops at every checkpoint. The hooks fire at the
+marked points:
+
 ```
-Attended                                 Unattended
-you: "pick up #142"                      task: "work issue #142"
- └─ start-issue (stops at checkpoints)    └─ start-issue (takes defaults)
-you: "go"                                 └─ raise-pr, once checks pass
- └─ "Ready to raise the PR?"              └─ watches the PR
-you: "yes"                                  … review comment arrives as an event …
- └─ raise-pr                              └─ address-review
-  … review the next day …
+session starts
+ │  hook: core.md + interactive.md loaded
+ │
+you: "pick up #142"
+ └─ start-issue
+     ├─ fetches #142, restates scope ........ checkpoint: you confirm
+     ├─ cuts feat/142-short-name from the default branch
+     ├─ states the plan ...................... checkpoint: you say go
+     └─ implements + tests
+          after each response, if files changed:
+          hook: lint + typecheck must pass
+          on each commit: hook checks for secrets and the 50/72 format
+ │
+ └─ "Ready to raise the PR?" ................ checkpoint: you say yes
+     raise-pr
+     ├─ lint, typecheck, tests, build
+     ├─ code-review (+ api-reviewer / security-review if the diff warrants it)
+     ├─ shows the PR draft ................... checkpoint: you approve
+     └─ pushes (hook: never to the default branch), opens the PR
+ │
+ … a reviewer comments …
 you: "address the review on PR 57"
+ └─ address-review
+     ├─ triage: fix / reply / defer .......... checkpoint: you approve
+     ├─ fixes, pushes, replies to each comment
+     └─ deferred items → add-backlog-issue (shows you each draft)
+ │
+after merge: GitHub deletes the remote branch (see "After a PR merges")
+```
+
+An unattended session runs the same skills without stopping:
+
+```
+task: "work issue #142"
+ │  hook: core.md + unattended.md loaded
+ └─ start-issue (takes each checkpoint's default)
+ └─ raise-pr once checks pass; defaults and plan go in the PR description
+ └─ watches the PR
+     … review comment arrives as an event …
  └─ address-review
 ```
 
+At any point:
+
+- **Out-of-scope work:** `add-backlog-issue` files it (asking first when attended).
+- **A suspected bug:** `/agent-stack:prove-it` produces one failing test as evidence.
+- **A second opinion on a PR:** the `correctness-reviewer` or `adversarial-reviewer` agent.
+- **Proof an endpoint works:** the `test-verifier` agent sends real requests to the dev server.
+
 ## Install on your machine
+
+### Requirements
+
+- `jq`, which the hooks use to read their input: `jq --version`
+- The GitHub CLI, signed in with access to your repositories: `gh auth status`
+
+### First install
 
 Run from any folder. Both commands write to `~/.claude`, not to a project:
 
@@ -97,7 +145,51 @@ claude plugin install agent-stack@agent-stack
 
 The plugin loads the global instructions itself. If your `~/.claude/CLAUDE.md`
 still imports `instructions/core.md` or `interactive.md` from a checkout of this
-repo, remove those lines, or the instructions load twice.
+repo, remove those lines once the plugin is installed, or the instructions load
+twice. Keep anything else in that file.
+
+### Updating
+
+Installed copies only change when the plugin's `version` does. After a release
+is merged:
+
+```bash
+claude plugin marketplace update agent-stack
+claude plugin update agent-stack@agent-stack
+```
+
+Then restart open sessions: plugins load when a session starts. Projects that
+keep their own copy of a skill or agent with the same name in `.claude/` may
+still pick that copy; delete it once the plugin has it.
+
+### Checking the instructions loaded
+
+In a new interactive session, ask Claude to quote the line starting with
+`# Global instructions (agent-stack plugin`. It should say `interactive
+session`. A print-mode run should say `unattended session`:
+
+```bash
+claude -p "Quote the line starting with '# Global instructions (agent-stack plugin'"
+```
+
+### Running unattended on your machine
+
+Either script it, which loads the unattended rules from the start:
+
+```bash
+claude -p "work issue #142"
+```
+
+or start an interactive session and switch it before you walk away:
+
+```
+/agent-stack:unattended work issue #142
+```
+
+A local session only runs while your machine is on. Tool permissions still
+apply: a tool call that needs approval is refused in print mode and waits in an
+interactive session. Allow the commands it needs in the project's
+`.claude/settings.json`.
 
 ## Install in cloud sessions
 
