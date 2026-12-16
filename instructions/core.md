@@ -18,8 +18,8 @@
 
 ## Git & Version Control
 - Create a new branch when implementation begins, and delete branches both locally and on the remote after a merge.
-- Branches should be prefixed with one of `feat` / `chore` / `refactor` / `bug`, then the issue number: `<type>/<issue-number>-<short-description>` (e.g. `feat/123-new-endpoint`)
-- Commit messages: short imperative summary line, blank line, then context if needed (e.g. `fix: correct off-by-one in pagination`) - absolutely no more than 50 characters per line and  72 characters total
+- Branches should be prefixed with one of `feat` / `fix` / `chore` / `refactor`, then the issue number: `<type>/<issue-number>-<short-description>` (e.g. `feat/123-new-endpoint`). A project's own convention overrides this.
+- Commit messages: short imperative summary line of at most 50 characters, blank line, then context if needed, wrapped at 72 characters (e.g. `fix: correct off-by-one in pagination`)
 - Keep commits scoped to one logical change — don't bundle unrelated fixes.
 - Rebase feature branches on top of the target branch before opening a PR when history is messy; don't rewrite shared/pushed history without asking.
 
@@ -35,3 +35,7 @@
 
 ## Tech Stack
 - pnpm should always be preferred over other package managers
+
+## GitHub
+- Use the REST API (`gh api repos/{owner}/{repo}/...`) for issues and pull requests rather than `gh issue`, `gh pr` or `gh api graphql`. REST works in every environment; the others are blocked in cloud sessions.
+- When work is out of scope of the current task, file it with the `add-backlog-issue` skill rather than doing it now.

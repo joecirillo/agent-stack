@@ -1,12 +1,13 @@
 #!/bin/bash
 # Stop hook: if there are uncommitted changes in a recognized project, run
-# its build/lint commands and block completion if any fail. Tests are
-# deliberately excluded -- they can be slow/network-dependent (e.g. DB
-# integration tests) and Stop fires after every response, not just at task
-# completion, so a flaky or slow test suite blocked unrelated turns. Skips
-# entirely when nothing changed. All failures are collected into a single
-# decision block -- emitting one JSON object per failing check would break
-# the hook's JSON parsing, which expects exactly one object on stdout.
+# its lint and typecheck commands and block completion if any fail. Stop
+# fires after every response, not just at task completion, so only cheap
+# checks run here: tests can be slow or network-dependent (e.g. DB
+# integration tests), and a production build (e.g. `next build`) takes
+# minutes. Both belong to raise-pr, before a PR. Skips entirely when nothing
+# changed. All failures are collected into a single decision block --
+# emitting one JSON object per failing check would break the hook's JSON
+# parsing, which expects exactly one object on stdout.
 set -uo pipefail
 
 INPUT=$(cat)
@@ -51,7 +52,7 @@ if [ -f package.json ]; then
     PM="npm"
   fi
 
-  for script in build lint; do
+  for script in lint typecheck; do
     if jq -e --arg s "$script" '.scripts[$s]' package.json >/dev/null 2>&1; then
       run_check "$PM run $script" "$PM" run "$script"
     fi
@@ -59,7 +60,7 @@ if [ -f package.json ]; then
 elif [ -f pom.xml ]; then
   run_check "mvn compile" mvn -q compile
 elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then
-  run_check "gradle build" ./gradlew build -q -x test
+  run_check "gradle classes" ./gradlew classes -q
 fi
 
 if [ -n "$FAILURES" ]; then

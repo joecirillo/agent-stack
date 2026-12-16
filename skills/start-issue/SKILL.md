@@ -1,62 +1,71 @@
 ---
 name: start-issue
-description: Use to pick up a GitHub issue and begin implementation — fetches the issue as the source of truth, cuts a branch via the new-branch skill, and states an implementation plan before code is written. Use when the user says "pick up issue #N", "let's work on X", or asks what to work on next. Hands off to raise-pr once implementation and tests are done — does not review the diff or open the PR itself.
+description: Use to pick up a GitHub issue and begin implementation — fetches the issue as the source of truth, confirms scope, cuts a conventional branch, states a plan, and implements with tests. Use when the user says "pick up issue #N", "let's work on X", or asks what to work on next, and when work starts with no branch yet. Hands off to raise-pr once implementation and checks are done.
 ---
 
 # Start Issue
 
-You're moving a GitHub issue from "backlog" to "in progress." This skill only covers
-getting from issue to a running start on implementation. Branch creation is the
-`new-branch` skill's job and PR creation is `raise-pr`'s — call them, don't
-reimplement what they do.
+You take a GitHub issue from "backlog" to implemented and tested on its own branch.
+Reviewing the diff and opening the PR are `raise-pr`'s job.
+
+Steps marked **Checkpoint** are where a person would normally weigh in. Whether to
+stop at them is decided by the session's instructions (attended sessions stop;
+unattended ones take the stated default and record it in the PR description).
+
+Use the REST API through `gh api` for every GitHub call; `{owner}` and `{repo}` are
+filled in from the current repository.
 
 ## Process
 
 1. **Identify the issue.**
    - If the user gave a number, use it.
-   - If they said "next" or asked what to work on, list open issues assigned to them
-     (or unassigned, if none are): `gh issue list --assignee @me --state open`, and
-     ask which one if more than one is a reasonable next pick.
-   - Don't start from a paraphrase the user gives in chat — always fetch the issue
-     itself, even if they already described it; the body may have context they
-     didn't repeat.
+   - If they said "next" or asked what to work on, list open issues assigned to them:
+     ```
+     gh api "repos/{owner}/{repo}/issues?state=open&assignee=$(gh api user --jq .login)" \
+       --jq '.[] | select(.pull_request | not) | "#\(.number) \(.title)"'
+     ```
+     **Checkpoint:** which one to pick. Default: the oldest.
+   - If there is no issue for the work, file one with the `add-backlog-issue` skill
+     first (check for duplicates) and use its number.
 
-2. **Fetch the issue.**
+2. **Fetch the issue**, even if the user already described it; the body may have
+   context they didn't repeat:
    ```
-   gh issue view <number> --json number,title,body,labels,assignees,milestone,state
+   gh api repos/{owner}/{repo}/issues/<number> \
+     --jq '{number, title, body, state, labels: [.labels[].name]}'
    ```
-   If it's already closed, confirm with the user before proceeding rather than
-   silently reopening or working on it.
+   If it's closed, stop and say so rather than working on it.
 
-3. **Restate scope back to the user** in 1-3 sentences: what the issue asks for and
-   what "done" looks like per its acceptance criteria. If the body is thin or the
-   criteria are ambiguous, ask a clarifying question now — before a branch exists —
-   rather than guessing and re-scoping mid-implementation.
+3. **Restate scope** in 1-3 sentences: what the issue asks for and what "done" looks
+   like per its acceptance criteria.
+   **Checkpoint:** confirm scope, or ask about anything ambiguous, before a branch
+   exists. Default: the narrowest reading that meets the acceptance criteria.
 
-4. **Cut the branch.** Invoke the `new-branch` skill, passing the issue number and
-   inferring the type word (`feat`/`chore`/`refactor`/`bug`) from the issue's labels
-   or title.
+4. **Cut the branch** from the up-to-date default branch. A branch the session was
+   assigned (e.g. `claude/...`) is not the work's branch.
+   - Type: `feat`, `fix`, `chore` or `refactor`, from the issue's labels or title. A
+     project's own convention (its AGENTS.md or CLAUDE.md) overrides these.
+   - Name: `<type>/<issue-number>-<3-5-word-kebab-description>`, e.g.
+     `feat/123-new-endpoint`. Never invent an issue number.
+   ```
+   BASE=$(gh api repos/{owner}/{repo} --jq .default_branch)
+   git fetch origin "$BASE"
+   git checkout -b <branch-name> "origin/$BASE"
+   ```
 
-5. **State the plan before writing code.** For anything beyond a trivial change,
-   briefly lay out the implementation approach (files/modules touched, sequencing,
-   any design tradeoffs) and get a go-ahead before editing. For larger or
-   architecturally ambiguous issues, use Plan mode instead of a chat summary.
+5. **Plan.** For anything beyond a trivial change, lay out files or modules touched,
+   sequencing, and design tradeoffs. For larger or architecturally ambiguous issues
+   in an attended session, use Plan mode instead of a chat summary.
+   **Checkpoint:** go-ahead on the plan. Default: proceed, and put the plan in the
+   PR description.
 
-6. **Implement**, writing tests alongside the code as you go rather than deferring
-   them to the end.
+6. **Implement**, writing tests alongside the code rather than at the end. Run the
+   project's lint, typecheck and test commands.
 
-7. **Hand off.** Once implementation is complete and tests pass, tell the user it's
-   ready for `raise-pr`. Don't review the diff or open the PR here — that's a
-   separate step with its own review-scaling logic.
+7. **Hand off** to `raise-pr` once checks pass.
 
 ## Rules
 
-- Never skip fetching the issue, even when the user describes it in detail — the
-  issue is the source of truth.
-- Don't cut the branch before scope is confirmed — a clarifying question is cheaper
-  before a branch and commits exist than after.
-- Don't fold `new-branch` or `raise-pr`'s responsibilities into this skill.
-- If `gh` isn't authenticated or the repo can't be inferred, say so and stop.
-- In a cloud session, `gh` subcommands that use GraphQL (`gh issue`, `gh pr`,
-  `gh api graphql`) are blocked. Use the built-in GitHub tools or the REST API
-  (`gh api repos/{owner}/{repo}/...`) instead of stopping.
+- Never skip fetching the issue; it is the source of truth.
+- Don't cut the branch before scope is settled.
+- If `gh` isn't authenticated or the repository can't be inferred, say so and stop.

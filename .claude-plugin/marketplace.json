@@ -6,7 +6,7 @@
     {
       "name": "agent-stack",
       "source": "./",
-      "description": "Personal agent stack: issue-driven workflow skills, review agents, and git guard hooks"
+      "description": "Personal agent stack: issue-driven workflow skills, review agents, git guard hooks, and global instructions"
     }
   ]
 }
