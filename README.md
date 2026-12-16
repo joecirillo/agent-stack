@@ -212,11 +212,24 @@ rebuild.
 
 There is no cleanup skill. Turn on **Automatically delete head branches** in
 each repository's Settings → General so GitHub deletes the remote branch on
-merge, then locally:
+merge. Then, on your machine:
 
 ```bash
-git checkout main && git pull && git fetch --prune
+git checkout main && git pull
+git fetch --prune
+git branch -d feat/142-short-name
 ```
+
+- `git pull` brings in the merged change.
+- `git fetch --prune` removes your local records of branches GitHub has
+  deleted (`origin/feat/142-short-name`). It doesn't touch your own branches.
+- `git branch -d` deletes your copy of the merged branch. `git branch -vv`
+  marks branches whose GitHub copy is gone as `[gone]`. If the PR was
+  squash-merged, git can't see that the branch's commits landed and refuses;
+  use `-D` once you've confirmed the PR merged.
+
+Cloud sessions need none of this: their machine is discarded when the session
+ends.
 
 ## Development
 
