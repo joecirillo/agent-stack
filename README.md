@@ -27,7 +27,7 @@ Plugin components are namespaced, e.g. `/agent-stack:start-issue`.
 | `start-issue` | Pick up an issue: fetch it, confirm scope, cut the branch, plan, implement with tests |
 | `raise-pr` | Implementation done: full checks, review scaled to risk, open the PR |
 | `address-review` | A PR has review comments: fix, reply, or defer each one |
-| `add-backlog-issue` | File one standalone issue, after a duplicate check |
+| `add-backlog-issue` | File one standalone issue, after a duplicate check. Work needing several tickets becomes one parent issue with a `## Needs scoping` checklist, split later with `issue-scaffolder` |
 | `issue-updater` | Change existing issues, including blocking relationships |
 | `prove-it` | Turn a suspected bug into one failing test (run it yourself; Claude won't start it) |
 | `unattended` | Switch a session you started yourself to unattended rules before walking away, e.g. `/agent-stack:unattended work issue #142` (run it yourself) |
@@ -123,6 +123,8 @@ task: "work issue #142"
 At any point:
 
 - **Out-of-scope work:** `add-backlog-issue` files it (asking first when attended).
+  A feature that needs several tickets is filed as one parent issue; run the
+  `issue-scaffolder` agent on it later to split it into sub-issues.
 - **A suspected bug:** `/agent-stack:prove-it` produces one failing test as evidence.
 - **A second opinion on a PR:** the `correctness-reviewer` or `adversarial-reviewer` agent.
 - **Proof an endpoint works:** the `test-verifier` agent sends real requests to the dev server.

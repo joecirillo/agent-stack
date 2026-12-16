@@ -14,7 +14,10 @@ work into phases and how those slices depend on each other — not just listing 
 1. **Establish scope.** If the user hasn't specified it, ask what the body of work is
    and what to survey: a legacy codebase being migrated, a spec/design doc, an existing
    planning doc (README, AGENTS.md, CLAUDE.md, ROADMAP), or a description given directly in chat.
-   Read whatever source is pointed to before drafting anything.
+   Read whatever source is pointed to before drafting anything. If the source is an
+   existing issue with a `## Needs scoping` checklist (filed by `add-backlog-issue`),
+   treat the checklist as a starting point, not the answer, and propose that issue
+   as the parent rather than creating a new one.
 
 2. **Slice into units of work.** Vertical slices a person could pick up and finish
    independently — not a one-issue-per-file breakdown. Don't split a unit into multiple
@@ -81,6 +84,11 @@ work into phases and how those slices depend on each other — not just listing 
       gh api repos/{owner}/{repo}/issues/<blocked-number>/dependencies/blocked_by -F issue_id=<blocker-id>
       gh api repos/{owner}/{repo}/issues/<parent-number>/sub_issues -F sub_issue_id=<child-id>
       ```
+
+      If the parent is an existing issue with a `## Needs scoping` section,
+      don't recreate it: link the new sub-issues to it, then replace that section
+      with a pointer to its sub-issues and drop any `needs-scoping` label, as
+      part of the confirmed proposal.
 
    d. Apply `blocked` / `blocking` labels for quick filtering if that's this repo's
       convention (check existing label usage before assuming).

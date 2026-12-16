@@ -1,6 +1,6 @@
 ---
 name: add-backlog-issue
-description: Use to file a single standalone GitHub issue as a backlog item — a bug you noticed, a small idea, a "someday" task, or out-of-scope work found mid-task. No phase structure or dependency mapping. Checks for duplicates, drafts title/body/labels, then creates it. For scoping a full body of work into a phased backlog with dependencies, use the issue-scaffolder agent instead; for changing an issue that already exists, use the issue-updater skill instead.
+description: Use to file a single standalone GitHub issue as a backlog item — a bug you noticed, a small idea, a "someday" task, or out-of-scope work found mid-task. No phase structure or dependency mapping; work that needs several tickets is filed as one parent issue to scope later. Checks for duplicates, drafts title/body/labels, then creates it. For scoping a full body of work into a phased backlog with dependencies, use the issue-scaffolder agent instead; for changing an issue that already exists, use the issue-updater skill instead.
 ---
 
 # Add Backlog Issue
@@ -42,6 +42,21 @@ current repository.
      items aren't scheduled to a phase), unless the repository's AGENTS.md or
      CLAUDE.md says otherwise.
 
+   **If the item needs several tickets** (one feature with separate pieces of
+   work), still file a single issue: the parent. Splitting work into tickets is a
+   planning decision for the `issue-scaffolder` agent, not this skill.
+   - Title: the feature (`Add photo import`), not one of its parts.
+   - Body: what the feature is and why, then a `## Needs scoping` section with a
+     checklist of the parts you can see, each one line:
+     ```
+     ## Needs scoping
+     - [ ] Store uploaded photos in R2
+     - [ ] Extract recipe fields from a photo
+     - [ ] Preview screen before saving
+     ```
+     The list is a starting point for scoping, not a commitment to that split.
+   - Labels: add `needs-scoping` if the repository has it.
+
    **Checkpoint:** show the draft for edits. Default: file it as drafted.
 
 4. **Create it:**
@@ -54,9 +69,9 @@ current repository.
 
 ## Rules
 
-- Don't propose phase, dependency or parent/sub-issue structure. If the item is part
-  of a larger body of work that needs that, say so and point to the issue-scaffolder
-  agent.
+- Never create sub-issues, dependencies or phases. Multi-ticket work becomes one
+  parent issue with a `## Needs scoping` checklist; say in the report that it
+  needs splitting with the issue-scaffolder agent.
 - Don't modify existing issues; point to the issue-updater skill.
 - Never create labels as part of this skill. If a wanted label doesn't exist, leave
   it off and say so.
